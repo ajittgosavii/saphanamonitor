@@ -52,6 +52,15 @@ h1,h2,h3,h4,.stMarkdown h1,.stMarkdown h2,.stMarkdown h3{
 }
 [data-testid="stSidebar"] *{ color:#e8f1fb !important; }
 [data-testid="stSidebar"] .stCaption,[data-testid="stSidebar"] label{ color:#a9c2da !important; }
+/* Sidebar form widgets render on white boxes -> force their text dark & readable */
+[data-testid="stSidebar"] [data-baseweb="select"] *,
+[data-testid="stSidebar"] [data-baseweb="input"] *,
+[data-testid="stSidebar"] [data-baseweb="popover"] *,
+[data-testid="stSidebar"] input,
+[data-testid="stSidebar"] textarea,
+[data-testid="stSidebar"] [data-testid="stNumberInput"] input{
+  color:#0b1f33 !important; -webkit-text-fill-color:#0b1f33 !important;
+}
 
 /* Metric cards -> frosted glass tiles */
 [data-testid="stMetric"]{

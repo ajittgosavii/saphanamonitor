@@ -52,8 +52,10 @@ class Settings:
 def load_settings() -> Settings:
     mock = _secret("MOCK_MODE", "false").strip().lower() in ("1", "true", "yes")
     return Settings(
-        anthropic_api_key=_secret("ANTHROPIC_API_KEY"),
-        openai_api_key=_secret("OPENAI_API_KEY"),
+        anthropic_api_key=_secret("ANTHROPIC_API_KEY") or _secret("ANTHROPIC_KEY"),
+        # Accept the canonical name plus common misspellings/aliases.
+        openai_api_key=(_secret("OPENAI_API_KEY") or _secret("OPEN_API_KEY")
+                        or _secret("OPENAI_KEY")),
         claude_model=_secret("CLAUDE_MODEL", "claude-opus-4-8"),
         openai_embed_model=_secret("OPENAI_EMBED_MODEL", "text-embedding-3-small"),
         mock_mode=mock,
