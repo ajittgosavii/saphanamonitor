@@ -167,6 +167,76 @@ def compute_roi(inp: ROIInputs) -> dict:
     }
 
 
+def compute_tco(
+    tiers: list[TierInput],
+    ai_token_annual: float,
+    ai_infra_annual: float,
+    ai_build_onetime: float,
+    ai_governance_annual: float = 0.0,
+    year1_adoption: float = 0.6,
+    years: int = 5,
+    salary_inflation: float = 0.05,
+    ai_cost_decline: float = 0.15,
+) -> dict:
+    """5-year (configurable) TCO: human-only vs agentic-AI-augmented.
+
+    Honest AI cost stack = residual humans + LLM tokens + infra/licensing +
+    AI governance/oversight (MLOps, prompt-eng, model monitoring) + one-time build.
+    Human salaries inflate yearly; AI unit (token/infra) costs decline yearly.
+    """
+    baseline_annual = sum(t.baseline_cost for t in tiers)
+    labour_saved_annual = sum(t.baseline_cost - t.residual_cost for t in tiers)
+
+    rows = []
+    cum_human = cum_ai = 0.0
+    breakeven_year = None
+    for y in range(1, years + 1):
+        infl = (1 + salary_inflation) ** (y - 1)
+        decline = (1 - ai_cost_decline) ** (y - 1)
+        adoption = year1_adoption if y == 1 else 1.0
+
+        human_only = baseline_annual * infl
+        residual_labour = (baseline_annual - labour_saved_annual * adoption) * infl
+        token = ai_token_annual * decline
+        infra = ai_infra_annual * decline
+        governance = ai_governance_annual * infl
+        build = ai_build_onetime if y == 1 else 0.0
+        ai_total = residual_labour + token + infra + governance + build
+
+        cum_human += human_only
+        cum_ai += ai_total
+        if breakeven_year is None and cum_ai <= cum_human:
+            breakeven_year = y
+
+        rows.append(
+            {
+                "year": y,
+                "human_only": human_only,
+                "ai_residual_labour": residual_labour,
+                "ai_tokens": token,
+                "ai_infra": infra,
+                "ai_governance": governance,
+                "ai_build": build,
+                "ai_total": ai_total,
+                "annual_saving": human_only - ai_total,
+                "cum_human": cum_human,
+                "cum_ai": cum_ai,
+                "cum_saving": cum_human - cum_ai,
+            }
+        )
+
+    return {
+        "rows": rows,
+        "years": years,
+        "tco_human": cum_human,
+        "tco_ai": cum_ai,
+        "tco_saving": cum_human - cum_ai,
+        "pct_saving": ((cum_human - cum_ai) / cum_human) if cum_human else 0.0,
+        "breakeven_year": breakeven_year,
+        "baseline_annual": baseline_annual,
+    }
+
+
 def default_tiers(region: str) -> list[TierInput]:
     costs = REGION_PRESETS[region]
     return [
