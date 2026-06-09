@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from core.config import SETTINGS
+from core.remediation import ACTION_BY_NAME, actions_for_kpi, tool_specs
 
 SYSTEM_PROMPT = """You are the SAP HANA Monitoring Copilot, an L1/L2 site-reliability \
 assistant for a 24x7 HANA + BI + data-replication landscape (sources: Splunk, HANA \
@@ -151,6 +152,83 @@ def narrate_trends(summaries: list[dict], days: int) -> str:
         return "".join(b.text for b in msg.content if b.type == "text")
     except Exception as e:
         return _mock_trends(summaries, days) + f"\n\n_(Live Claude unavailable: {e})_"
+
+
+# ── Remediation planner (Claude tool use, human-in-the-loop) ─────────
+PLANNER_SYSTEM = """You are the SAP HANA remediation planner. You are given the active \
+AMBER/RED KPI breaches. For each breach, call the single best-matching remediation tool \
+with its `target` (the KPI key) and a one-line `justification` citing the value vs its \
+threshold. Call a tool ONLY for KPIs that are actually in AMBER or RED — never for GREEN \
+KPIs. Do not call the same tool twice for the same target. You are proposing actions for \
+human approval; you are not executing them."""
+
+
+def propose_remediations(report_text: str, breaches: list[dict]) -> list[dict]:
+    """Return proposed actions: [{name, target, justification, source}].
+
+    Uses Claude tool-use to choose tools; the harness (UI) gates + executes them.
+    Falls back to a deterministic KPI→action mapping with no key / in MOCK_MODE.
+    """
+    if not breaches:
+        return []
+    if not SETTINGS.claude_available:
+        return _mock_proposals(breaches)
+
+    breach_lines = "\n".join(
+        f"- {b['rag']} {b['name']} (key={b['key']}) = {b['value']} {b['unit']}"
+        for b in breaches
+    )
+    prompt = ("Active breaches — propose remediation tool calls for each:\n\n"
+              f"{breach_lines}\n\n=== Consolidated report ===\n{report_text}")
+    try:
+        import anthropic
+
+        client = anthropic.Anthropic(api_key=SETTINGS.anthropic_api_key)
+        resp = client.messages.create(
+            model=SETTINGS.claude_model,
+            max_tokens=2048,
+            thinking={"type": "adaptive"},
+            output_config={"effort": "high"},
+            system=PLANNER_SYSTEM,
+            tools=tool_specs(),
+            messages=[{"role": "user", "content": prompt}],
+        )
+        proposals = []
+        for block in resp.content:
+            if block.type == "tool_use" and block.name in ACTION_BY_NAME:
+                inp = block.input or {}
+                proposals.append(
+                    {
+                        "name": block.name,
+                        "target": inp.get("target", ""),
+                        "justification": inp.get("justification", ""),
+                        "source": "claude",
+                    }
+                )
+        return proposals or _mock_proposals(breaches)
+    except Exception:
+        return _mock_proposals(breaches)
+
+
+def _mock_proposals(breaches: list[dict]) -> list[dict]:
+    seen, out = set(), []
+    for b in breaches:
+        for action in actions_for_kpi(b["key"]):
+            sig = (action.name, b["key"])
+            if sig in seen:
+                continue
+            seen.add(sig)
+            out.append(
+                {
+                    "name": action.name,
+                    "target": b["key"],
+                    "justification": f"{b['name']} at {b['value']} {b['unit']} "
+                    f"({b['rag']}) breaches threshold.",
+                    "source": "rule",
+                }
+            )
+            break  # one action per breach
+    return out
 
 
 # ── Deterministic fallbacks (MOCK_MODE / no keys) ────────────────────

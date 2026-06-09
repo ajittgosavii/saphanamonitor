@@ -157,6 +157,51 @@ pt["FTE automated"] = pt["FTE automated"].round(1)
 st.dataframe(pt, hide_index=True, use_container_width=True)
 
 st.divider()
+st.subheader("Sensitivity — what moves the business case")
+swing = st.slider("Vary each driver by ±", 0.05, 0.50, 0.20, 0.05,
+                  format="%.0f%%", key="sens_swing")
+
+
+def _inputs(loaded=1.0, defl=1.0, shift=1.0, plat=1.0, build_m=1.0, adopt=1.0) -> ROIInputs:
+    ts = [TierInput(t.name, t.seats, t.loaded_cost * loaded, t.shift_factor * shift,
+                    min(0.95, t.deflection * defl)) for t in tiers]
+    return ROIInputs(ts, inp.ai_platform_annual * plat, inp.ai_build_onetime * build_m,
+                     min(1.0, inp.year1_adoption * adopt), inp.horizon_years)
+
+
+base_net = compute_roi(_inputs())["net_annual_savings"]
+levers = [
+    ("Labour cost / FTE", "loaded"),
+    ("AI deflection rate", "defl"),
+    ("24×7 shift factor", "shift"),
+    ("AI platform $/yr", "plat"),
+    ("One-time build", "build_m"),
+    ("Year-1 adoption", "adopt"),
+]
+rows_s = []
+for label, kw in levers:
+    lo = compute_roi(_inputs(**{kw: 1 - swing}))["net_annual_savings"]
+    hi = compute_roi(_inputs(**{kw: 1 + swing}))["net_annual_savings"]
+    rows_s.append({"lever": label, "lo": min(lo, hi), "hi": max(lo, hi),
+                   "swing": abs(hi - lo)})
+rows_s.sort(key=lambda x: x["swing"])
+
+fig_t = go.Figure()
+for r in rows_s:
+    fig_t.add_trace(go.Bar(
+        y=[r["lever"]], x=[r["hi"] - r["lo"]], base=r["lo"], orientation="h",
+        marker_color="#0a6ed1", showlegend=False,
+        hovertemplate=f"{r['lever']}<br>net savings: %{{base:$,.0f}} → "
+                      f"{money(r['hi'])}<extra></extra>"))
+fig_t.add_vline(x=base_net, line_dash="dash", line_color="#c62828",
+                annotation_text=f"base {money(base_net)}")
+fig_t.update_layout(height=320, xaxis_title="Net annual savings ($)", yaxis_title="",
+                    margin=dict(l=0, r=0, t=10, b=0))
+st.plotly_chart(fig_t, use_container_width=True)
+st.caption(f"Each bar spans net annual savings when that single driver moves ±{swing*100:.0f}% "
+           "(all else held). Longest bar = the assumption your business case is most sensitive to.")
+
+st.divider()
 st.subheader("Why the savings concentrate at L1 / L1.5")
 st.markdown(
     """

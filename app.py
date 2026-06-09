@@ -59,8 +59,10 @@ with left:
 | **Storage** (SharePoint library/list) | Session store + comments (`core/store.py`) |
 | **Power BI (WIP)** — consolidated KPI view | 📊 **Monitoring Dashboard** page |
 | **Copilot Agent** — chat, 3/7/30/90d trends, SME reports | 🤖 **Copilot Agent** — Claude, grounded by OpenAI RAG |
+| **Agent acts** (with human approval) | 🛠️ **Action Center** — closed-loop remediation + audit |
 | **Stakeholder email** — HANA Checklist Report | 📋 **HANA Checklist Report** page |
-| **The business case** | 💰 **Agentic ROI** — AI vs L1/L1.5/L2 FTE |
+| **Your own data** | 📥 **KPI Data Source** — upload a KPI CSV |
+| **The business case** | 💰 **Agentic ROI** (+ sensitivity) · 📐 **5-Year TCO** (+ export) |
         """
     )
     st.info(
@@ -77,9 +79,15 @@ with right:
         st.markdown(f"- **{s}** — {n} KPI(s)")
     st.subheader("Pages")
     st.markdown(
+        "- 🗺️ Architecture\n"
         "- 📊 Monitoring Dashboard\n"
         "- 🤖 Copilot Agent\n"
+        "- 🛠️ Action Center (agent acts w/ approval)\n"
+        "- 🎬 Agent Flow (HITL vs autonomous)\n"
+        "- 🏛️ Operating Model (target TOM)\n"
         "- 📋 HANA Checklist Report\n"
-        "- 💰 Agentic ROI"
+        "- 💰 Agentic ROI (+ sensitivity)\n"
+        "- 📐 5-Year TCO (+ Excel/PPTX export)\n"
+        "- 📥 KPI Data Source (CSV upload)"
     )
     st.caption("Use the left sidebar to switch scenario or refresh the KPI feed.")

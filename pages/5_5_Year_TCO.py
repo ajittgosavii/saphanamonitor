@@ -185,6 +185,33 @@ total_row = pd.DataFrame([{
 st.dataframe(total_row, hide_index=True, use_container_width=True)
 
 st.divider()
+st.markdown("#### 5 · Export the business case")
+meta = {
+    "region": region, "scenario": st.session_state.get("scenario", "—"),
+    "total_seats": total_seats, "total_fte": round(total_fte, 1),
+    "shift_premium": round(shift_premium, 1),
+    "token_annual": round(token_cost), "infra_annual": infra,
+    "governance_annual": governance, "build_onetime": build,
+    "salary_inflation": salary_infl, "ai_cost_decline": ai_decline,
+    "year1_adoption": year1_adoption,
+}
+ex1, ex2 = st.columns(2)
+try:
+    from roi.export import build_excel, build_pptx
+
+    ex1.download_button("⬇️ Excel workbook (.xlsx)", build_excel(meta, tco),
+                        file_name="hana_agentic_business_case.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        use_container_width=True)
+    ex2.download_button("⬇️ PowerPoint deck (.pptx)", build_pptx(meta, tco),
+                        file_name="hana_agentic_business_case.pptx",
+                        mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                        use_container_width=True)
+except Exception as e:
+    st.warning(f"Export libraries unavailable ({e}). "
+               "Install openpyxl + python-pptx + matplotlib.")
+
+st.divider()
 st.markdown(
     """
 **How to read this for the decision**

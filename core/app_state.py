@@ -31,11 +31,26 @@ def get_history() -> pd.DataFrame:
     return _history(get_scenario())
 
 
+def uploaded_snapshot():
+    """Return a user-uploaded snapshot DataFrame if one is active, else None."""
+    return st.session_state.get("uploaded_snapshot")
+
+
+def data_source_label() -> str:
+    return "Uploaded CSV" if uploaded_snapshot() is not None else "Synthetic feed"
+
+
 def get_consolidation() -> Consolidation:
+    snap = uploaded_snapshot()
+    if snap is not None:
+        return consolidate(snap)
     return consolidate(latest_snapshot(get_history()))
 
 
 def get_vector_store() -> KPIVectorStore:
+    if uploaded_snapshot() is not None:
+        # Uploaded data isn't cache-keyable by scenario — build fresh.
+        return KPIVectorStore(kpi_documents(get_consolidation()))
     return _vector_store(get_scenario())
 
 
@@ -67,6 +82,9 @@ def sidebar() -> str:
         help="Drives the synthetic KPI feed so you can demo healthy ops vs incidents.",
     )
     st.session_state["scenario"] = scenario
+    if uploaded_snapshot() is not None:
+        st.sidebar.success("📥 Using uploaded KPI data (scenario ignored). "
+                           "Clear it on the KPI Data Source page.")
     if st.sidebar.button("🔄 Re-run extraction (refresh KPIs)"):
         _history.clear()
         _vector_store.clear()

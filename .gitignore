@@ -9,6 +9,9 @@ venv/
 .env
 .streamlit/secrets.toml
 
+# Runtime store (comments, reports, audit)
+_store/
+
 # OS / editor
 .DS_Store
 .vscode/

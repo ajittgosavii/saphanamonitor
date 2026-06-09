@@ -17,8 +17,12 @@ when keys are present — so it deploys cleanly to **Streamlit Community Cloud**
 | Storage — SharePoint library / list, monitoring-team comments | `core/store.py` (session state) |
 | Power BI consolidated KPI view | 📊 Monitoring Dashboard |
 | Copilot Agent — chat, 3/7/30/90-day trends, SME reports | 🤖 Copilot Agent (Claude + OpenAI RAG) |
+| Agent acts (with human approval) — closed-loop remediation | 🛠️ Action Center (Claude tool-use + audit) |
+| How agents interact & resolve — HITL vs autonomous | 🎬 Agent Flow (animated, MTTR comparison) |
+| Target operating model | 🏛️ Operating Model (layered TOM + responsibility shift) |
 | Stakeholder email — HANA Checklist Report | 📋 HANA Checklist Report |
-| The business case | 💰 Agentic ROI |
+| The business case | 💰 Agentic ROI (+ sensitivity) · 📐 5-Year TCO (+ Excel/PPTX export) |
+| Run on your own data | 📥 KPI Data Source (CSV upload + template) |
 
 ## Dual-LLM design
 

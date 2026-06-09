@@ -13,6 +13,18 @@ import pandas as pd
 from .kpi_catalog import CATALOG_BY_KEY
 
 
+def _thresholds(row) -> tuple:
+    """(amber, red, runbook) for a snapshot row — catalog first, else row fields.
+
+    Lets the engine handle uploaded/custom KPIs that aren't in the built-in catalog.
+    """
+    kpi = CATALOG_BY_KEY.get(row["key"])
+    if kpi is not None:
+        return kpi.amber, kpi.red, kpi.runbook
+    return (row.get("amber"), row.get("red"),
+            row.get("runbook", "Refer to the relevant source-system runbook."))
+
+
 @dataclass
 class Consolidation:
     snapshot: pd.DataFrame          # latest reading per KPI + rag
@@ -109,17 +121,17 @@ def consolidated_report_text(con: Consolidation, scenario: str) -> str:
         "KPI DETAIL (source | value | threshold a/r | status):",
     ]
     for _, r in con.snapshot.iterrows():
-        kpi = CATALOG_BY_KEY[r["key"]]
+        amber, red, _ = _thresholds(r)
         lines.append(
             f"- [{r['rag']}] {r['name']} ({r['category']}; {r['source']}): "
-            f"{r['value']} {r['unit']}  (amber {kpi.amber}, red {kpi.red})"
+            f"{r['value']} {r['unit']}  (amber {amber}, red {red})"
         )
     if not con.breaches.empty:
         lines += ["", "ACTIVE BREACHES & RUNBOOK GUIDANCE:"]
         for _, r in con.breaches.iterrows():
-            kpi = CATALOG_BY_KEY[r["key"]]
+            _, _, runbook = _thresholds(r)
             lines.append(f"- [{r['rag']}] {r['name']} = {r['value']} {r['unit']}")
-            lines.append(f"    Runbook: {kpi.runbook}")
+            lines.append(f"    Runbook: {runbook}")
     return "\n".join(lines)
 
 
@@ -127,12 +139,11 @@ def kpi_documents(con: Consolidation) -> list[dict]:
     """Per-KPI documents for the RAG vector store (one chunk per KPI)."""
     docs = []
     for _, r in con.snapshot.iterrows():
-        kpi = CATALOG_BY_KEY[r["key"]]
+        amber, red, runbook = _thresholds(r)
         text = (
-            f"{kpi.name} [{kpi.category}] from {kpi.source}. "
-            f"Current value {r['value']} {kpi.unit}, status {r['rag']}. "
-            f"Thresholds: amber {kpi.amber}, red {kpi.red} ({kpi.direction}). "
-            f"Runbook: {kpi.runbook}"
+            f"{r['name']} [{r['category']}] from {r['source']}. "
+            f"Current value {r['value']} {r['unit']}, status {r['rag']}. "
+            f"Thresholds: amber {amber}, red {red}. Runbook: {runbook}"
         )
-        docs.append({"id": kpi.key, "title": kpi.name, "text": text, "rag": r["rag"]})
+        docs.append({"id": r["key"], "title": r["name"], "text": text, "rag": r["rag"]})
     return docs
