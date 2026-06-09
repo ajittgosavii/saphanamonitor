@@ -6,13 +6,15 @@ import streamlit.components.v1 as components
 
 from core.app_state import sidebar
 from core.architecture_svg import build_svg
+from core.ui import top_header
 
 st.set_page_config(page_title="Architecture", page_icon="🗺️", layout="wide")
 
 sidebar()
 
-st.title("🗺️ Solution Architecture")
-st.caption("Vector (SVG) rendering of the AI-infused HANA monitoring architecture")
+top_header("Solution Architecture",
+           "Vector (SVG) rendering of the AI-infused HANA monitoring architecture",
+           pill="🗺️ Reference")
 
 svg = build_svg()
 

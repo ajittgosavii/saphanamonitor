@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from core.app_state import sidebar
+from core.ui import top_header
 from roi.roi_model import (
     DEFAULT_DEFLECTION,
     DEFAULT_SEATS,
@@ -22,8 +23,9 @@ st.set_page_config(page_title="Agentic ROI", page_icon="💰", layout="wide")
 
 sidebar()
 
-st.title("💰 Agentic AI ROI — vs L1 / L1.5 / L2 effort")
-st.caption("Business case for the HANA monitoring copilot. Every assumption is editable.")
+top_header("Agentic AI ROI — vs L1 / L1.5 / L2 effort",
+           "Business case for the HANA monitoring copilot · every assumption is editable",
+           pill="💰 Business case")
 
 
 def money(x: float) -> str:

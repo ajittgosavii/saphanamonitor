@@ -6,6 +6,7 @@ import streamlit as st
 from agents.claude_agent import generate_sme_report
 from core.app_state import get_consolidation, sidebar
 from core.kpi_engine import consolidated_report_text
+from core.ui import top_header
 from core import store
 
 st.set_page_config(page_title="HANA Checklist Report", page_icon="📋", layout="wide")
@@ -14,8 +15,9 @@ scenario = sidebar()
 con = get_consolidation()
 report_text = consolidated_report_text(con, scenario)
 
-st.title("📋 HANA Checklist Report")
-st.caption("SME stakeholder report — the Claude-authored 'HANA Checklist Report' email body")
+top_header("HANA Checklist Report",
+           "SME stakeholder report — the Claude-authored 'HANA Checklist Report' email body",
+           pill=f"📋 {scenario}")
 
 c1, c2, c3 = st.columns(3)
 c1.metric("Health", f"{con.health_score}/100")

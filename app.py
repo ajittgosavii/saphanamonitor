@@ -11,6 +11,7 @@ import streamlit as st
 
 from core.app_state import get_consolidation, sidebar
 from core.kpi_catalog import SOURCES
+from core.ui import top_header
 
 st.set_page_config(
     page_title="HANA Monitoring Copilot",
@@ -21,8 +22,11 @@ st.set_page_config(
 scenario = sidebar()
 con = get_consolidation()
 
-st.title("AI-Infused Automation for Proactive HANA Monitoring")
-st.caption("Prototype · Claude (reasoning) + OpenAI (embeddings) · Streamlit")
+top_header(
+    "AI-Infused Automation for Proactive HANA Monitoring",
+    "Claude (reasoning) + OpenAI (embeddings) · enterprise monitoring workbench",
+    pill=f"Scenario: {scenario}",
+)
 
 # Headline health.
 c1, c2, c3, c4 = st.columns(4)

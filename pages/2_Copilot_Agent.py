@@ -7,6 +7,7 @@ import streamlit as st
 from agents.claude_agent import chat_stream, narrate_trends
 from core.app_state import get_consolidation, get_history, get_vector_store, sidebar
 from core.kpi_engine import consolidated_report_text, trend_summary, trend_window
+from core.ui import top_header
 
 st.set_page_config(page_title="Copilot Agent", page_icon="🤖", layout="wide")
 
@@ -16,8 +17,9 @@ history_df = get_history()
 vstore = get_vector_store()
 report_text = consolidated_report_text(con, scenario)
 
-st.title("🤖 HANA Monitoring Copilot")
-st.caption(f"Claude reasoning · retrieval mode: **{vstore.mode}**")
+top_header("HANA Monitoring Copilot",
+           "Claude reasoning grounded by OpenAI-embedded KPI retrieval",
+           pill=f"🤖 retrieval: {vstore.mode}")
 
 tab_chat, tab_trends = st.tabs(["💬 Chat for insights", "📈 Trend analysis (3/7/30/90d)"])
 

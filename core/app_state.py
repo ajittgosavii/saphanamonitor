@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from agents.embeddings import KPIVectorStore
+from core import ui
 from core.config import SETTINGS
 from core.data_generator import SCENARIOS, generate_history, latest_snapshot
 from core.kpi_engine import Consolidation, consolidate, kpi_documents
@@ -53,6 +54,10 @@ def _provider_badges() -> None:
 
 
 def sidebar() -> str:
+    # Enterprise theme + auth gate run before any page content.
+    ui.inject_theme()
+    ui.require_login()
+
     st.sidebar.title("🩺 HANA Monitor")
     st.sidebar.caption("AI-infused proactive monitoring")
     scenario = st.sidebar.selectbox(
@@ -68,4 +73,5 @@ def sidebar() -> str:
         st.rerun()
     st.sidebar.divider()
     _provider_badges()
+    ui.logout_button()
     return scenario

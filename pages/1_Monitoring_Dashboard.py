@@ -8,18 +8,20 @@ import streamlit as st
 from core.app_state import get_consolidation, get_history, sidebar
 from core.kpi_catalog import CATALOG_BY_KEY
 from core.kpi_engine import trend_window
+from core.ui import top_header
 from core import store
 
 st.set_page_config(page_title="Monitoring Dashboard", page_icon="📊", layout="wide")
 
-sidebar()
+scenario = sidebar()
 con = get_consolidation()
 history = get_history()
 
 RAG_COLORS = {"GREEN": "#2e7d32", "AMBER": "#ed9b13", "RED": "#c62828"}
 
-st.title("📊 Monitoring Dashboard")
-st.caption("Consolidated KPI view — the Power BI / SharePoint 'Consolidated KPI Data' surface")
+top_header("Monitoring Dashboard",
+           "Consolidated KPI view — the Power BI / SharePoint 'Consolidated KPI Data' surface",
+           pill=f"📊 {scenario}")
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Overall health", f"{con.health_score}/100")
